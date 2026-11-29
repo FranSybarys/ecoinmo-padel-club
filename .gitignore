@@ -4,3 +4,6 @@ node_modules
 .env*
 .credenciales-playtomic
 .credenciales-resend
+
+# Plantillas de Playtomic: material de referencia, no codigo
+fran_docs/

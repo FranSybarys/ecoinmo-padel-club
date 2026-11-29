@@ -313,3 +313,124 @@ SELECT
 FROM payments
 WHERE status = 'PAID' AND item_name IS NOT NULL
 GROUP BY 1, 2;
+
+-- ---------------------------------------------------------------
+-- Zona de Compras (noviembre 2026)
+-- Playtomic no expone inventario por API, pero si admite importar
+-- stock por CSV. Registrando aqui las compras se cierra el circulo:
+-- lo comprado menos lo vendido (que ya sincronizamos de payments)
+-- da el stock vivo sin depender de que Playtomic lo publique.
+-- ---------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS proveedores (
+  id          BIGSERIAL PRIMARY KEY,
+  nombre      TEXT NOT NULL,
+  cif         TEXT,                  -- ODOO lo exigira
+  email       TEXT,
+  telefono    TEXT,
+  direccion   TEXT,
+  notas       TEXT,
+  activo      BOOLEAN NOT NULL DEFAULT true,
+  creado_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_prov_nombre ON proveedores (lower(nombre));
+
+-- El codigo de Playtomic es el eje de todo: sin el no hay stock que
+-- cuadre ni CSV que importar. Por eso es la clave primaria.
+CREATE TABLE IF NOT EXISTS productos (
+  product_code  TEXT PRIMARY KEY,         -- Product code de Playtomic
+  nombre        TEXT NOT NULL,            -- Product name
+  categoria     TEXT,                     -- Category
+  subcategoria  TEXT,                     -- Subcategory
+  pvp           NUMERIC(10,2),            -- Amount
+  coste         NUMERIC(10,2),            -- Cost price
+  iva           NUMERIC(4,3) DEFAULT 0.21,-- VAT rate, en fraccion
+  stock_gestionado BOOLEAN NOT NULL DEFAULT true,  -- Stock managed
+  acceso_rapido BOOLEAN NOT NULL DEFAULT false,    -- Is quick access
+  stock_inicial INTEGER NOT NULL DEFAULT 0, -- recuento de partida
+  -- Fecha del recuento. Sin ella el stock no significa nada: restaria
+  -- todas las ventas historicas contra compras que empiezan hoy y daria
+  -- negativos. Solo cuentan las ventas desde este dia.
+  stock_desde   DATE,
+  proveedor_id  BIGINT REFERENCES proveedores(id) ON DELETE SET NULL,
+  activo        BOOLEAN NOT NULL DEFAULT true,
+  creado_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- CREATE TABLE IF NOT EXISTS no toca una tabla que ya existe, asi que
+-- las columnas añadidas despues necesitan su ALTER para que el esquema
+-- se pueda reaplicar sobre una base ya creada.
+ALTER TABLE productos ADD COLUMN IF NOT EXISTS stock_desde DATE;
+
+CREATE TABLE IF NOT EXISTS compras (
+  id            BIGSERIAL PRIMARY KEY,
+  proveedor_id  BIGINT NOT NULL REFERENCES proveedores(id),
+  fecha         DATE NOT NULL,
+  num_factura   TEXT,
+  base          NUMERIC(10,2),
+  iva_importe   NUMERIC(10,2),
+  total         NUMERIC(10,2),
+  medio_pago    TEXT,        -- transferencia | tarjeta | efectivo | domiciliado
+  -- Estado real del pago. Un correo suelto no basta: sin esto nadie
+  -- sabe que esta pagado y el problema solo cambia de sitio.
+  estado_pago   TEXT NOT NULL DEFAULT 'pendiente'
+                CHECK (estado_pago IN ('pendiente','solicitado','pagado','conciliado')),
+  solicitado_at TIMESTAMPTZ,
+  pagado_at     TIMESTAMPTZ,
+  doc_url       TEXT,        -- PDF en Vercel Blob
+  doc_nombre    TEXT,
+  exportado_at  TIMESTAMPTZ, -- cuando se genero el CSV para Playtomic
+  creado_por    TEXT,
+  creado_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_compras_fecha  ON compras (fecha DESC);
+CREATE INDEX IF NOT EXISTS idx_compras_estado ON compras (estado_pago);
+
+CREATE TABLE IF NOT EXISTS compra_lineas (
+  id           BIGSERIAL PRIMARY KEY,
+  compra_id    BIGINT NOT NULL REFERENCES compras(id) ON DELETE CASCADE,
+  product_code TEXT NOT NULL REFERENCES productos(product_code),
+  unidades     INTEGER NOT NULL CHECK (unidades <> 0),
+  coste_unidad NUMERIC(10,2)
+);
+CREATE INDEX IF NOT EXISTS idx_lineas_compra ON compra_lineas (compra_id);
+CREATE INDEX IF NOT EXISTS idx_lineas_prod   ON compra_lineas (product_code);
+
+-- Stock vivo: recuento de partida mas lo comprado menos lo vendido.
+-- Lo vendido sale de payments, que ya se sincroniza cada madrugada,
+-- asi que esta vista se actualiza sola.
+DROP VIEW IF EXISTS stock_actual;
+CREATE VIEW stock_actual AS
+SELECT
+  p.product_code,
+  p.nombre,
+  p.categoria,
+  p.stock_gestionado,
+  p.stock_inicial,
+  p.stock_desde,
+  COALESCE(c.comprado, 0)::int AS comprado,
+  COALESCE(v.vendido, 0)::int  AS vendido,
+  -- Sin recuento de partida no hay stock que mostrar: NULL es "sin
+  -- inventariar", que es honesto. Un cero seria una cifra inventada.
+  CASE WHEN p.stock_desde IS NULL THEN NULL
+       ELSE (p.stock_inicial + COALESCE(c.comprado,0) - COALESCE(v.vendido,0))::int
+  END AS stock,
+  c.ultima_compra,
+  v.ultima_venta
+FROM productos p
+LEFT JOIN (
+  SELECT l.product_code, SUM(l.unidades)::int comprado, MAX(co.fecha) ultima_compra
+  FROM compra_lineas l JOIN compras co ON co.id = l.compra_id
+  GROUP BY 1
+) c ON c.product_code = p.product_code
+LEFT JOIN (
+  SELECT pa.item_code, SUM(COALESCE(pa.unidades,1))::int vendido,
+         MAX(pa.payment_date)::date ultima_venta
+  FROM payments pa
+  JOIN productos pr ON pr.product_code = pa.item_code
+  WHERE pa.status = 'PAID' AND pa.item_code IS NOT NULL
+    AND pr.stock_desde IS NOT NULL
+    AND (pa.payment_date AT TIME ZONE 'Europe/Madrid')::date >= pr.stock_desde
+  GROUP BY 1
+) v ON v.item_code = p.product_code
+WHERE p.activo;
