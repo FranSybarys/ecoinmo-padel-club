@@ -11,7 +11,8 @@
     "dev:api": "vercel dev --listen 4174"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2"
+    "@neondatabase/serverless": "^1.0.2",
+    "@vercel/blob": "^2.9.0"
   },
   "engines": {
     "node": ">=20"

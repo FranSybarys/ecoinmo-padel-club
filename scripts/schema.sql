@@ -434,3 +434,47 @@ LEFT JOIN (
   GROUP BY 1
 ) v ON v.item_code = p.product_code
 WHERE p.activo;
+
+-- ---------------------------------------------------------------
+-- Tesoreria: caja en efectivo (noviembre 2026)
+-- Playtomic marca como ONSITE todo lo cobrado en el club sin separar
+-- efectivo de datafono. Registrando aqui el efectivo contado, el TPV
+-- sale por diferencia y el cuadro de pagos queda completo.
+-- ---------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS caja_diaria (
+  fecha          DATE PRIMARY KEY,
+  efectivo       NUMERIC(10,2) NOT NULL CHECK (efectivo >= 0),
+  nota           TEXT,
+  registrado_por TEXT,
+  registrado_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS caja_ingresos (
+  id             BIGSERIAL PRIMARY KEY,
+  fecha          DATE NOT NULL,                  -- fecha del ingreso bancario
+  importe        NUMERIC(10,2) NOT NULL CHECK (importe >= 0),  -- lo realmente ingresado
+  acumulado      NUMERIC(10,2) NOT NULL,         -- saldo en caja en ese momento
+  -- Rara vez se ingresa el acumulado entero: se deja fondo de cambio.
+  -- La diferencia se guarda explicada, no se cuadra a la fuerza.
+  diferencia     NUMERIC(10,2) NOT NULL DEFAULT 0,
+  explicacion    TEXT,
+  desde          DATE,
+  hasta          DATE,
+  registrado_por TEXT,
+  registrado_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_caja_ing_fecha ON caja_ingresos (fecha DESC);
+
+-- Saldo vivo en caja: todo lo contado menos todo lo ingresado en banco.
+-- No depende de periodos, asi que no se descuadra si un ingreso se
+-- registra tarde o fuera de orden.
+DROP VIEW IF EXISTS caja_saldo;
+CREATE VIEW caja_saldo AS
+SELECT
+  COALESCE((SELECT SUM(efectivo) FROM caja_diaria), 0)   AS contado,
+  COALESCE((SELECT SUM(importe)  FROM caja_ingresos), 0) AS ingresado,
+  COALESCE((SELECT SUM(efectivo) FROM caja_diaria), 0)
+    - COALESCE((SELECT SUM(importe) FROM caja_ingresos), 0) AS saldo,
+  (SELECT MAX(fecha) FROM caja_ingresos) AS ultimo_ingreso,
+  (SELECT MAX(fecha) FROM caja_diaria)   AS ultimo_conteo;

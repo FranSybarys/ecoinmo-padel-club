@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compras y Tesorería · ECOINMO Campus Pádel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0b0c; --surface:#151417; --surface-2:#1c1b1f; --line:#2c2a2f;
+    --fuchsia:#e6007e; --fuchsia-dim:#7a1350; --gold:#ffd400;
+    --text:#f5f4f2; --muted:#948f96; --muted-2:#615d63; --court:#2f8f6b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;
+       min-height:100vh;padding:clamp(20px,4vw,56px);font-size:14px;}
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header{display:flex;align-items:center;gap:16px;margin-bottom:28px;flex-wrap:wrap;}
+  .brand-mark{width:42px;height:42px;border-radius:11px;background:var(--fuchsia);
+    display:flex;align-items:center;justify-content:center;font-family:'Oswald',sans-serif;
+    font-weight:700;font-size:13px;color:#fff;flex-shrink:0;}
+  .club{font-size:11.5px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;}
+  h1{font-family:'Oswald',sans-serif;font-weight:600;font-size:23px;letter-spacing:.02em;}
+  h1 em{font-style:normal;color:var(--fuchsia);}
+  header .sp{flex:1;}
+  .volver{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);
+    padding:7px 13px;border-radius:9px;}
+  .volver:hover{border-color:var(--fuchsia);color:var(--fuchsia);}
+
+  .tabs{display:flex;gap:6px;margin-bottom:24px;flex-wrap:wrap;border-bottom:1px solid var(--line);}
+  .tabs button{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);
+    font:inherit;font-size:13.5px;padding:10px 15px;cursor:pointer;}
+  .tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--fuchsia);font-weight:600;}
+  .tabs button:hover{color:var(--text);}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:22px 24px;margin-bottom:22px;}
+  .panel h2{font-family:'Oswald',sans-serif;font-weight:600;font-size:17px;margin-bottom:4px;}
+  .panel .sub{font-size:12.5px;color:var(--muted);margin-bottom:18px;}
+  .pan-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px;}
+  .pan-head .sp{flex:1;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;padding:7px 8px;
+     border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:8px;border-bottom:1px solid var(--line);}
+  td.n,th.n{text-align:right;font-family:'Space Mono',monospace;}
+  tr:last-child td{border-bottom:none;}
+  .tsc{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tsc>table{min-width:620px;}
+
+  input,select,textarea{background:var(--surface-2);color:var(--text);border:1px solid var(--line);
+    border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;width:100%;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fuchsia);}
+  label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;}
+  .campo{margin-bottom:12px;}
+  .rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;}
+
+  button.b{background:var(--fuchsia);color:#fff;border:none;border-radius:9px;padding:9px 16px;
+    font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  button.b:hover{filter:brightness(1.12);}
+  button.b:disabled{opacity:.5;cursor:not-allowed;}
+  button.g{background:none;border:1px solid var(--line);color:var(--text);border-radius:9px;
+    padding:8px 14px;font:inherit;font-size:12.5px;cursor:pointer;}
+  button.g:hover{border-color:var(--fuchsia);color:var(--fuchsia);}
+  .acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;
+    border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .pill.pendiente{border-color:#6b5a1a;color:var(--gold);}
+  .pill.solicitado{border-color:var(--fuchsia-dim);color:var(--fuchsia);}
+  .pill.pagado,.pill.conciliado{border-color:#2a5f4a;color:var(--court);}
+
+  .minik{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:20px;}
+  .minik>div{background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:13px 15px;}
+  .minik .l{font-size:11.5px;color:var(--muted);display:block;margin-bottom:5px;}
+  .minik .v{font-family:'Oswald',sans-serif;font-weight:600;font-size:21px;font-variant-numeric:tabular-nums;}
+  .minik .s{font-size:11.5px;color:var(--muted-2);margin-top:3px;}
+  .minik .tot{border-color:var(--fuchsia-dim);background:linear-gradient(160deg,var(--surface-2) 55%,#240418 150%);}
+
+  .vacio{color:var(--muted-2);font-size:13px;padding:22px 0;text-align:center;}
+  .nota{border-left:3px solid var(--gold);background:var(--surface-2);border-radius:0 10px 10px 0;
+    padding:11px 15px;margin-top:16px;font-size:12px;line-height:1.6;color:var(--muted);}
+  .aviso{padding:10px 14px;border-radius:9px;margin-bottom:14px;font-size:13px;display:none;}
+  .aviso.ok{background:#12301f;border:1px solid #2a5f4a;color:#7fd4ab;display:block;}
+  .aviso.mal{background:#2e0f1c;border:1px solid var(--fuchsia-dim);color:#ff8ec4;display:block;}
+
+  /* Gráfica de ventas diarias con la casilla de efectivo debajo */
+  .dias{display:flex;gap:3px;align-items:flex-end;height:150px;margin:8px 0 4px;overflow-x:auto;padding-bottom:4px;}
+  .dia{flex:1;min-width:26px;display:flex;flex-direction:column;justify-content:flex-end;
+       align-items:center;gap:3px;height:100%;}
+  .dia .barra{width:100%;background:var(--court);border-radius:3px 3px 0 0;min-height:2px;position:relative;}
+  .dia .barra .ef{position:absolute;left:0;right:0;bottom:0;background:var(--gold);border-radius:0 0 3px 3px;}
+  .dia .d{font-size:9.5px;color:var(--muted-2);font-family:'Space Mono',monospace;}
+  .dia input{padding:3px 2px;font-size:10px;text-align:center;border-radius:5px;}
+  .dia.hoy .d{color:var(--fuchsia);font-weight:700;}
+  .leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px;}
+  .leyenda i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;}
+
+  .lineas-compra{margin-top:10px;}
+  .linea{display:grid;grid-template-columns:2fr 80px 100px 34px;gap:8px;margin-bottom:8px;align-items:end;}
+  @media (max-width:560px){ .linea{grid-template-columns:1fr 1fr;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand-mark">PTS</div>
+    <div>
+      <div class="club">ECOINMO Campus Pádel</div>
+      <h1>Compras y <em>Tesorería</em></h1>
+    </div>
+    <div class="sp"></div>
+    <a class="volver" href="/">← Panel de objetivos</a>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="compras"    aria-selected="true">Compras</button>
+    <button role="tab" data-t="proveedores" aria-selected="false">Proveedores</button>
+    <button role="tab" data-t="stock"      aria-selected="false">Productos y stock</button>
+    <button role="tab" data-t="caja"       aria-selected="false">Tesorería</button>
+  </div>
+
+  <div id="aviso" class="aviso"></div>
+  <div id="vista"><p class="vacio">Cargando…</p></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $ = (s,e=document)=>e.querySelector(s);
+const eur = n => (n==null?0:Number(n)).toLocaleString('es-ES',
+  {minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const esc = t => String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hoy = () => new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
+
+const vista = $('#vista');
+let D = { proveedores:[], productos:[], compras:[], caja:null };
+let tab = 'compras';
+
+function avisar(txt, mal){
+  const a = $('#aviso');
+  a.className = 'aviso ' + (mal ? 'mal' : 'ok');
+  a.textContent = txt;
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(()=>{ a.className='aviso'; }, 6000);
+}
+
+async function api(ruta, opts){
+  const r = await fetch(ruta, opts);
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.detalle || j.error || ('HTTP '+r.status));
+  return j;
+}
+
+/* ---------------- Compras ---------------- */
+function pintarCompras(){
+  const c = D.compras;
+  const pend = c.filter(x=>x.estado_pago==='pendiente');
+  const total = c.reduce((a,x)=>a+(x.total||0),0);
+
+  vista.innerHTML = `
+  <div class="panel">
+    <div class="pan-head"><h2>Nueva compra</h2><span class="sp"></span></div>
+    <p class="sub">Registra el albarán o factura. El documento queda archivado y se genera el CSV para Playtomic.</p>
+    <div class="rejilla">
+      <div class="campo"><label>Proveedor</label>
+        <select id="c-prov">${D.proveedores.filter(p=>p.activo).map(p=>
+          `<option value="${p.id}">${esc(p.nombre)}</option>`).join('') || '<option value="">— crea uno primero —</option>'}</select></div>
+      <div class="campo"><label>Fecha</label><input type="date" id="c-fecha" value="${hoy()}"></div>
+      <div class="campo"><label>Nº de factura</label><input id="c-fact" placeholder="opcional"></div>
+      <div class="campo"><label>Medio de pago</label>
+        <select id="c-medio">
+          <option value="transferencia">Transferencia</option>
+          <option value="tarjeta">Tarjeta</option>
+          <option value="efectivo">Efectivo</option>
+          <option value="domiciliado">Domiciliado</option>
+        </select></div>
+    </div>
+    <div class="rejilla">
+      <div class="campo"><label>Base imponible</label><input type="number" step="0.01" id="c-base"></div>
+      <div class="campo"><label>IVA</label><input type="number" step="0.01" id="c-iva"></div>
+      <div class="campo"><label>Total</label><input type="number" step="0.01" id="c-total"></div>
+      <div class="campo"><label>Documento (PDF o imagen)</label><input type="file" id="c-doc" accept=".pdf,image/*"></div>
+    </div>
+
+    <label style="margin-top:6px;">Artículos comprados</label>
+    <div class="lineas-compra" id="c-lineas"></div>
+    <button class="g" id="c-mas" type="button">+ Añadir artículo</button>
+
+    <div class="acciones">
+      <button class="b" id="c-guardar" type="button">Guardar compra</button>
+    </div>
+    <p class="nota"><strong>Sobre el documento.</strong> Se archiva en almacenamiento privado:
+    solo se puede abrir desde esta plataforma, con sesión iniciada. No queda en una dirección pública.</p>
+  </div>
+
+  <div class="panel">
+    <div class="pan-head"><h2>Compras registradas</h2><span class="sp"></span>
+      <span class="pill">${c.length} compras · ${eur(total)}</span>
+      ${pend.length ? `<span class="pill pendiente">${pend.length} sin solicitar pago</span>` : ''}
+    </div>
+    <div class="tsc">${c.length ? `<table>
+      <thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th class="n">Total</th>
+        <th>Artículos</th><th>Pago</th><th>Acciones</th></tr></thead>
+      <tbody>${c.map(x=>`<tr>
+        <td style="font-family:'Space Mono',monospace;">${x.fecha}</td>
+        <td>${esc(x.proveedor)}</td>
+        <td>${esc(x.num_factura||'—')}</td>
+        <td class="n">${eur(x.total)}</td>
+        <td style="font-size:12px;color:var(--muted);">${
+          (x.lineas||[]).map(l=>`${l.unidades}× ${esc(l.nombre||l.product_code)}`).join(', ') || '—'}</td>
+        <td><span class="pill ${x.estado_pago}">${x.estado_pago}</span></td>
+        <td style="white-space:nowrap;">
+          ${x.estado_pago==='pendiente' ? `<button class="g" data-sol="${x.id}">Solicitar pago</button>` : ''}
+          ${x.estado_pago==='solicitado' ? `<button class="g" data-pag="${x.id}">Marcar pagada</button>` : ''}
+          ${(x.lineas||[]).length ? `<button class="g" data-csv="${x.id}">CSV</button>` : ''}
+          ${x.doc_url ? `<button class="g" data-doc="${encodeURIComponent(x.doc_url)}">Ver doc</button>` : ''}
+        </td></tr>`).join('')}</tbody></table>` : '<p class="vacio">Todavía no hay compras.</p>'}
+    </div>
+  </div>`;
+
+  lineasCompra();
+  $('#c-mas').onclick = ()=>lineasCompra(true);
+  $('#c-guardar').onclick = guardarCompra;
+  vista.querySelectorAll('[data-sol]').forEach(b=>b.onclick=()=>solicitar(b.dataset.sol));
+  vista.querySelectorAll('[data-pag]').forEach(b=>b.onclick=()=>estado(b.dataset.pag,'pagado'));
+  vista.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{
+    location.href='/api/compras?csv='+b.dataset.csv; });
+  vista.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{
+    window.open('/api/documento?url='+b.dataset.doc,'_blank'); });
+}
+
+function lineasCompra(añadir){
+  const cont = $('#c-lineas');
+  if(!cont) return;
+  if(!añadir && cont.children.length) return;
+  const n = document.createElement('div');
+  n.className = 'linea';
+  n.innerHTML = `
+    <div><label>Artículo</label><select class="l-cod">${
+      D.productos.filter(p=>p.stock_gestionado).map(p=>
+        `<option value="${p.product_code}">${esc(p.nombre)} (${p.product_code})</option>`).join('')}</select></div>
+    <div><label>Unidades</label><input type="number" class="l-uds" min="1" value="1"></div>
+    <div><label>Coste/ud.</label><input type="number" step="0.01" class="l-cos"></div>
+    <div><button class="g" type="button" style="padding:8px 10px;">×</button></div>`;
+  n.querySelector('button').onclick = ()=>n.remove();
+  cont.appendChild(n);
+}
+
+async function subirDoc(){
+  const f = $('#c-doc')?.files?.[0];
+  if(!f) return {};
+  const datos = await new Promise((res,rej)=>{
+    const r = new FileReader();
+    r.onload = ()=>res(String(r.result).split(',')[1]);
+    r.onerror = rej; r.readAsDataURL(f);
+  });
+  try{
+    const j = await api('/api/documento',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({nombre:f.name,tipo:f.type,datos})});
+    return {doc_url:j.url, doc_nombre:j.nombre};
+  }catch(e){
+    // El almacenamiento puede no estar conectado todavia: la compra no
+    // se pierde por eso, se guarda sin documento y se avisa.
+    avisar('La compra se guardará sin documento: '+e.message, true);
+    return {};
+  }
+}
+
+async function guardarCompra(){
+  const btn = $('#c-guardar'); btn.disabled = true;
+  try{
+    const lineas = [...vista.querySelectorAll('.linea')].map(l=>({
+      product_code: l.querySelector('.l-cod')?.value,
+      unidades: Number(l.querySelector('.l-uds')?.value),
+      coste_unidad: l.querySelector('.l-cos')?.value ? Number(l.querySelector('.l-cos').value) : null,
+    })).filter(l=>l.product_code && l.unidades);
+
+    const doc = await subirDoc();
+    await api('/api/compras',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        proveedor_id: $('#c-prov').value, fecha: $('#c-fecha').value,
+        num_factura: $('#c-fact').value, medio_pago: $('#c-medio').value,
+        base: $('#c-base').value || null, iva_importe: $('#c-iva').value || null,
+        total: $('#c-total').value || null, lineas, ...doc })});
+    avisar('Compra guardada.');
+    await cargar();
+  }catch(e){ avisar(e.message, true); }
+  finally{ btn.disabled = false; }
+}
+
+async function solicitar(id){
+  if(!confirm('Se enviará un correo a compras@ecoinmo.com y maria@ecoinmo.com. ¿Continuar?')) return;
+  try{
+    const j = await api('/api/compras',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accion:'solicitar', id:Number(id)})});
+    avisar('Pago solicitado a '+j.avisados.join(' y '));
+    await cargar();
+  }catch(e){ avisar(e.message, true); }
+}
+async function estado(id, estado_pago){
+  try{
+    await api('/api/compras',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accion:'estado', id:Number(id), estado_pago})});
+    await cargar();
+  }catch(e){ avisar(e.message, true); }
+}
+
+/* ---------------- Proveedores ---------------- */
+function pintarProveedores(){
+  vista.innerHTML = `
+  <div class="panel">
+    <h2>Nuevo proveedor</h2>
+    <p class="sub">El CIF hará falta cuando se conecte la contabilidad.</p>
+    <div class="rejilla">
+      <div class="campo"><label>Nombre</label><input id="p-nom"></div>
+      <div class="campo"><label>CIF</label><input id="p-cif"></div>
+      <div class="campo"><label>Email</label><input id="p-mail" type="email"></div>
+      <div class="campo"><label>Teléfono</label><input id="p-tel"></div>
+    </div>
+    <div class="campo"><label>Dirección</label><input id="p-dir"></div>
+    <div class="acciones"><button class="b" id="p-guardar" type="button">Guardar proveedor</button></div>
+  </div>
+  <div class="panel">
+    <h2>Proveedores</h2>
+    <div class="tsc">${D.proveedores.length ? `<table>
+      <thead><tr><th>Nombre</th><th>CIF</th><th>Contacto</th><th class="n">Compras</th>
+        <th class="n">Total</th><th></th></tr></thead>
+      <tbody>${D.proveedores.map(p=>`<tr${p.activo?'':' style="opacity:.5;"'}>
+        <td>${esc(p.nombre)}</td><td>${esc(p.cif||'—')}</td>
+        <td style="font-size:12px;color:var(--muted);">${esc(p.email||p.telefono||'—')}</td>
+        <td class="n">${p.compras}</td><td class="n">${eur(p.total_comprado)}</td>
+        <td><button class="g" data-act="${p.id}" data-on="${p.activo?0:1}">${p.activo?'Desactivar':'Activar'}</button></td>
+      </tr>`).join('')}</tbody></table>` : '<p class="vacio">Sin proveedores todavía.</p>'}</div>
+  </div>`;
+  $('#p-guardar').onclick = async ()=>{
+    try{
+      await api('/api/proveedores',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({nombre:$('#p-nom').value, cif:$('#p-cif').value,
+          email:$('#p-mail').value, telefono:$('#p-tel').value, direccion:$('#p-dir').value})});
+      avisar('Proveedor guardado.'); await cargar();
+    }catch(e){ avisar(e.message, true); }
+  };
+  vista.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+    await api('/api/proveedores',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accion:'activar', id:Number(b.dataset.act), activo:b.dataset.on==='1'})});
+    await cargar();
+  });
+}
+
+/* ---------------- Productos y stock ---------------- */
+function pintarStock(){
+  const p = D.productos;
+  const sinInv = p.filter(x=>x.stock_gestionado && x.stock==null);
+  vista.innerHTML = `
+  <div class="panel">
+    <div class="pan-head"><h2>Productos y stock</h2><span class="sp"></span>
+      <button class="g" id="s-csv" type="button">CSV del catálogo</button></div>
+    <p class="sub">El stock se calcula solo: recuento inicial + comprado − vendido en Playtomic.</p>
+    ${sinInv.length ? `<div class="nota" style="border-left-color:var(--fuchsia);">
+      <strong>${sinInv.length} ${sinInv.length===1?'producto':'productos'} sin inventariar.</strong>
+      Hasta que no se haga un recuento físico y se anote abajo, su stock no se puede calcular:
+      restar las ventas contra unas compras que empiezan hoy daría cifras negativas.</div>` : ''}
+    <div class="tsc" style="margin-top:14px;"><table>
+      <thead><tr><th>Artículo</th><th>Código</th><th class="n">Recuento</th><th>Desde</th>
+        <th class="n">Comprado</th><th class="n">Vendido</th><th class="n">Stock</th><th></th></tr></thead>
+      <tbody>${p.map(x=>`<tr${x.stock_gestionado?'':' style="opacity:.55;"'}>
+        <td>${esc(x.nombre)}</td>
+        <td style="font-family:'Space Mono',monospace;font-size:11.5px;">${x.product_code}</td>
+        <td class="n">${x.stock_gestionado?`<input type="number" style="width:72px;padding:4px;"
+            value="${x.stock_inicial??0}" data-si="${x.product_code}">`:'—'}</td>
+        <td>${x.stock_gestionado?`<input type="date" style="width:132px;padding:4px;font-size:11.5px;"
+            value="${x.stock_desde||hoy()}" data-sd="${x.product_code}">`:'servicio'}</td>
+        <td class="n">${x.stock_gestionado?x.comprado:'—'}</td>
+        <td class="n">${x.stock_gestionado?x.vendido:'—'}</td>
+        <td class="n" style="font-weight:700;color:${x.stock==null?'var(--muted-2)':(x.stock<=5?'var(--fuchsia)':'var(--court)')};">
+          ${x.stock_gestionado ? (x.stock==null?'sin inventariar':x.stock) : '—'}</td>
+        <td>${x.stock_gestionado?`<button class="g" data-rec="${x.product_code}">Guardar</button>`:''}</td>
+      </tr>`).join('')}</tbody></table></div>
+    <p class="nota"><strong>Servicios.</strong> Parking y alquileres no llevan inventario:
+    Playtomic los marca igual con su campo <em>Stock managed</em>.</p>
+  </div>`;
+  $('#s-csv').onclick = ()=>{ location.href='/api/productos?csv=1'; };
+  vista.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{
+    const cod = b.dataset.rec;
+    try{
+      await api('/api/productos',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({accion:'recuento', product_code:cod,
+          stock_inicial: vista.querySelector(`[data-si="${cod}"]`).value,
+          stock_desde:   vista.querySelector(`[data-sd="${cod}"]`).value })});
+      avisar('Recuento guardado para '+cod); await cargar();
+    }catch(e){ avisar(e.message, true); }
+  });
+}
+
+/* ---------------- Tesorería ---------------- */
+function pintarCaja(){
+  const c = D.caja;
+  if(!c){ vista.innerHTML='<p class="vacio">Sin datos.</p>'; return; }
+  const porDia = new Map(c.caja.map(x=>[x.fecha, x]));
+  const tope = Math.max(...c.dias.map(d=>d.reservas+d.tienda), 1);
+  const efMes = c.caja.reduce((a,x)=>a+x.efectivo,0);
+  const clubMes = c.dias.reduce((a,d)=>a+(d.en_club||0),0);
+
+  vista.innerHTML = `
+  <div class="panel">
+    <div class="pan-head"><h2>Ventas diarias y efectivo</h2><span class="sp"></span>
+      <input type="month" id="k-mes" value="${c.mes.slice(0,7)}" style="width:auto;"></div>
+    <p class="sub">Escribe bajo cada día el efectivo contado. Se guarda al salir de la casilla.</p>
+    <div class="minik">
+      <div><span class="l">Cobrado en club</span><div class="v">${eur(clubMes)}</div>
+        <div class="s">efectivo + datáfono</div></div>
+      <div><span class="l">Efectivo contado</span><div class="v">${eur(efMes)}</div>
+        <div class="s">anotado este mes</div></div>
+      <div><span class="l">Datáfono (diferencia)</span><div class="v">${eur(clubMes-efMes)}</div>
+        <div class="s">lo que no fue efectivo</div></div>
+      <div class="tot"><span class="l">Saldo en caja</span><div class="v">${eur(c.saldo.saldo)}</div>
+        <div class="s">pendiente de ingresar</div></div>
+    </div>
+    <div class="dias">${c.dias.map(d=>{
+      const v = d.reservas + d.tienda;
+      const ef = porDia.get(d.dia)?.efectivo ?? '';
+      const h = Math.max(v/tope*100, 1.5);
+      const hef = (ef && v) ? Math.min(Number(ef)/v*100, 100) : 0;
+      return `<div class="dia${d.dia===hoy()?' hoy':''}" title="${d.dia}: ${eur(v)}">
+        <div class="barra" style="height:${h}%">${hef?`<div class="ef" style="height:${hef}%"></div>`:''}</div>
+        <div class="d">${d.dia.slice(8)}</div>
+        <input type="number" step="0.01" min="0" placeholder="—" value="${ef}" data-ef="${d.dia}">
+      </div>`;}).join('') || '<p class="vacio">Sin ventas este mes.</p>'}</div>
+    <div class="leyenda">
+      <span><i style="background:var(--court)"></i>Ventas del día</span>
+      <span><i style="background:var(--gold)"></i>Efectivo contado</span>
+    </div>
+    <p class="nota"><strong>Por qué importa.</strong> Playtomic marca como un único concepto todo lo
+    cobrado en el club y no separa el efectivo del datáfono. Al anotar aquí el efectivo, el datáfono
+    sale por diferencia y el cuadro de pagos queda completo.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Ingreso bancario</h2>
+    <p class="sub">Cierra el acumulado y lo manda al histórico.</p>
+    <div class="rejilla">
+      <div class="campo"><label>Fecha</label><input type="date" id="i-fecha" value="${hoy()}"></div>
+      <div class="campo"><label>Importe a ingresar</label>
+        <input type="number" step="0.01" id="i-imp" value="${(c.saldo.saldo||0).toFixed(2)}"></div>
+      <div class="campo"><label>Saldo en caja</label>
+        <input value="${eur(c.saldo.saldo)}" disabled></div>
+    </div>
+    <div class="campo"><label>Explicación de la diferencia
+      <span style="color:var(--muted-2);">(obligatoria si no ingresas el saldo completo)</span></label>
+      <textarea id="i-exp" rows="2" placeholder="Ej.: se deja fondo de cambio de 150 €"></textarea></div>
+    <div class="acciones"><button class="b" id="i-guardar" type="button">Registrar ingreso</button></div>
+  </div>
+
+  <div class="panel">
+    <h2>Histórico de ingresos</h2>
+    <div class="tsc">${c.ingresos.length ? `<table>
+      <thead><tr><th>Fecha</th><th class="n">Ingresado</th><th class="n">Había en caja</th>
+        <th class="n">Quedó</th><th>Explicación</th><th>Periodo</th><th>Quién</th></tr></thead>
+      <tbody>${c.ingresos.map(i=>`<tr>
+        <td style="font-family:'Space Mono',monospace;">${i.fecha}</td>
+        <td class="n">${eur(i.importe)}</td><td class="n">${eur(i.acumulado)}</td>
+        <td class="n" style="color:${Math.abs(i.diferencia)>0.005?'var(--gold)':'var(--muted-2)'}">${eur(i.diferencia)}</td>
+        <td style="font-size:12px;color:var(--muted);">${esc(i.explicacion||'—')}</td>
+        <td style="font-size:11.5px;color:var(--muted-2);">${i.desde?`${i.desde} → ${i.hasta}`:'—'}</td>
+        <td style="font-size:11.5px;color:var(--muted-2);">${esc(i.registrado_por||'—')}</td>
+      </tr>`).join('')}</tbody></table>` : '<p class="vacio">Todavía no se ha registrado ningún ingreso.</p>'}</div>
+  </div>`;
+
+  $('#k-mes').onchange = e => cargarCaja(e.target.value+'-01');
+  vista.querySelectorAll('[data-ef]').forEach(inp=>{
+    inp.onchange = async ()=>{
+      try{
+        await api('/api/caja',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({fecha:inp.dataset.ef, efectivo:inp.value||0})});
+        await cargarCaja(D.caja.mes);
+      }catch(e){ avisar(e.message, true); }
+    };
+  });
+  $('#i-guardar').onclick = async ()=>{
+    try{
+      const j = await api('/api/caja',{method:'PUT',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({fecha:$('#i-fecha').value, importe:$('#i-imp').value,
+          explicacion:$('#i-exp').value})});
+      avisar('Ingreso registrado.' + (Math.abs(j.diferencia)>0.005
+        ? ` Quedan ${eur(j.diferencia)} en caja.` : ''));
+      await cargarCaja(D.caja.mes);
+    }catch(e){ avisar(e.message, true); }
+  };
+}
+
+/* ---------------- Carga ---------------- */
+async function cargarCaja(mes){
+  D.caja = await api('/api/caja?mes='+(mes||''));
+  if(tab==='caja') pintarCaja();
+}
+
+async function cargar(){
+  try{
+    const [pv, pr, co] = await Promise.all([
+      api('/api/proveedores'), api('/api/productos'), api('/api/compras')]);
+    D.proveedores = pv.proveedores; D.productos = pr.productos; D.compras = co.compras;
+    if(tab==='caja' && !D.caja) await cargarCaja();
+    pintar();
+  }catch(e){
+    vista.innerHTML = `<div class="panel"><p class="vacio">No se pudo cargar: ${esc(e.message)}</p></div>`;
+  }
+}
+
+function pintar(){
+  if(tab==='compras') pintarCompras();
+  else if(tab==='proveedores') pintarProveedores();
+  else if(tab==='stock') pintarStock();
+  else pintarCaja();
+}
+
+document.querySelectorAll('.tabs button').forEach(b=>{
+  b.onclick = async ()=>{
+    document.querySelectorAll('.tabs button').forEach(x=>
+      x.setAttribute('aria-selected', String(x===b)));
+    tab = b.dataset.t;
+    if(tab==='caja' && !D.caja){ vista.innerHTML='<p class="vacio">Cargando…</p>'; await cargarCaja(); }
+    pintar();
+  };
+});
+
+cargar();
+})();
+</script>
+</body>
+</html>
