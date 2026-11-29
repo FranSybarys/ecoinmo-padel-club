@@ -38,6 +38,9 @@ async function avisarPago(compra, prov, lineas) {
       text: texto,
       html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:620px;margin:0 auto;color:#1a1a1a;line-height:1.6;">
 <div style="border-bottom:3px solid #e6007e;padding-bottom:14px;margin-bottom:22px;">
+  <img src="https://www.ecoinmo.club/assets/ecoinmo-investments.png"
+       alt="ECOINMO Investments" width="185" height="32"
+       style="display:block;height:32px;width:auto;margin-bottom:12px;border:0;">
   <div style="font-size:12px;color:#888;letter-spacing:1px;text-transform:uppercase;">ECOINMO Campus Pádel</div>
   <h1 style="margin:6px 0 0 0;font-size:21px;">Solicitud de pago</h1></div>
 <table style="border-collapse:collapse;width:100%;margin-bottom:18px;">

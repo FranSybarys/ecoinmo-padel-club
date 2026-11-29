@@ -56,6 +56,9 @@ export default async function handler(req, res) {
             + `concede ningún acceso.`,
         html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;line-height:1.6;">
 <div style="border-bottom:3px solid #e6007e;padding-bottom:14px;margin-bottom:24px;">
+  <img src="https://www.ecoinmo.club/assets/ecoinmo-investments.png"
+       alt="ECOINMO Investments" width="185" height="32"
+       style="display:block;height:32px;width:auto;margin-bottom:12px;border:0;">
   <div style="font-size:11px;color:#888;letter-spacing:1.5px;text-transform:uppercase;">Campus Pádel Club</div>
   <h1 style="margin:6px 0 0 0;font-size:20px;">Tu enlace de acceso</h1></div>
 <p>Pulsa el botón para entrar al dashboard. No hace falta contraseña.</p>

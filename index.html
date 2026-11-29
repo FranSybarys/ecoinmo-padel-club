@@ -63,7 +63,7 @@
   .brand-text .club{ font-size:13px; color:var(--muted); letter-spacing:0.4px; }
   /* Logo corporativo. Alto fijo y ancho automatico para que no se
      deforme; el PNG ya viene en blanco roto para fondo oscuro. */
-  .logo-ecoinmo{ height:26px; width:auto; display:block; opacity:.92; }
+  .logo-ecoinmo{ height:31px; width:auto; display:block; opacity:.95; }
   .marca-sep{ width:1px; align-self:stretch; background:var(--line); margin:0 2px; }
   h1{
     font-family:'Oswald',sans-serif;
@@ -429,6 +429,8 @@
   .pan-head{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
   .pan-head h2{ margin:0; }
   .pan-head .sp{ flex:1; }
+  .nav-mes{ display:flex; align-items:center; gap:6px; }
+  .nav-mes .sel-mes{ min-width:150px; }
   .sel-mes{
     background:var(--surface-2); color:var(--text); border:1px solid var(--line);
     border-radius:8px; padding:6px 10px; font:inherit; font-size:12.5px; cursor:pointer;
@@ -669,8 +671,8 @@
         <h1>Objetivos <em>2026–2027</em></h1>
       </div>
       <div class="marca-sep"></div>
-      <img class="logo-ecoinmo" src="/assets/ecoinmo-logo.png"
-           alt="ECOINMO Spaces SOCIMI" width="515" height="125">
+      <img class="logo-ecoinmo" src="/assets/ecoinmo-investments.png"
+           alt="ECOINMO Investments" width="554" height="96">
     </div>
     <div class="fiscal-tag">Ejercicio Sep 2026 → Ago 2027</div>
     <a class="ir-gestion" href="/gestion.html">Compras y Tesorería →</a>
@@ -1599,7 +1601,14 @@
         <div class="card">
           <div class="pan-head">
             <h3>Ventas por día</h3><span class="sp"></span>
-            <input type="month" class="sel-mes" id="vm-mes" value="${d.mes.slice(0,7)}">
+            <div class="nav-mes">
+              <button type="button" class="nav-btn" id="vm-prev"
+                      aria-label="Mes anterior">‹</button>
+              <input type="month" class="sel-mes" id="vm-mes" value="${d.mes.slice(0,7)}"
+                     aria-label="Mes">
+              <button type="button" class="nav-btn" id="vm-next"
+                      aria-label="Mes siguiente">›</button>
+            </div>
           </div>
           <p class="note">Pulsa cualquier día para ver su detalle: reservas, pista,
              titular, importe y ventas de tienda.</p>
@@ -1629,6 +1638,15 @@
       document.getElementById('vm-mes').addEventListener('change', (e)=>{
         if(e.target.value) verMes(e.target.value + '-01');
       });
+      // El campo de mes nativo apenas se ve en fondo oscuro y no invita a
+      // pulsarlo; las flechas son el gesto que la gente busca primero.
+      const saltar = (n) => {
+        const f = new Date(d.mes + 'T00:00:00Z');
+        f.setUTCMonth(f.getUTCMonth() + n);
+        verMes(f.toISOString().slice(0, 8) + '01');
+      };
+      document.getElementById('vm-prev').addEventListener('click', () => saltar(-1));
+      document.getElementById('vm-next').addEventListener('click', () => saltar(1));
     }catch(err){
       vis.body.innerHTML = `<div class="card"><p class="vacio">No se pudo cargar: ${esc(err.message)}</p></div>`;
     }
