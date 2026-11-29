@@ -19,12 +19,15 @@ export default async function handler(req, res) {
       const url = req.query?.url;
       if (!url) return res.status(400).json({ error: 'falta url' });
       if (!token) return res.status(503).json({ error: 'almacenamiento no configurado' });
-      const blob = await get(url, { token });
-      res.setHeader('Content-Type', blob.contentType || 'application/octet-stream');
+      // get() exige declarar el access y devuelve { stream, blob }, no un
+      // cuerpo suelto: el tipo y el tamaño viven en blob, no en la raiz.
+      const r = await get(url, { access: 'private', token });
+      if (!r || !r.stream) return res.status(404).json({ error: 'documento no encontrado' });
+      res.setHeader('Content-Type', r.blob.contentType || 'application/octet-stream');
       res.setHeader('Content-Disposition', 'inline');
-      // El fichero se sirve desde aqui, no por URL publica: asi queda
+      // El fichero se sirve desde aqui y no por URL publica: asi queda
       // detras de la misma sesion que el resto del panel.
-      const buf = Buffer.from(await new Response(blob.body).arrayBuffer());
+      const buf = Buffer.from(await new Response(r.stream).arrayBuffer());
       return res.status(200).send(buf);
     }
 
