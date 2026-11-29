@@ -35,11 +35,19 @@ export default async function handler(req, res) {
       if (req.body?.accion === 'recuento') {
         const { product_code, stock_inicial, stock_desde } = req.body;
         if (!product_code) return res.status(400).json({ error: 'falta product_code' });
+
+        // Un stock_desde nulo explicito deshace el recuento y devuelve el
+        // producto a "sin inventariar". Antes se tomaba como ausencia y se
+        // ponia la fecha de hoy, asi que no habia forma de retirar un
+        // recuento equivocado: quedaba un cero con aspecto de dato real.
+        const limpiar = Object.prototype.hasOwnProperty.call(req.body, 'stock_desde')
+                        && !stock_desde;
+        const fecha = limpiar ? null
+                     : (stock_desde || new Date().toISOString().slice(0,10));
         await sql.query(
           `UPDATE productos SET stock_inicial=$2, stock_desde=$3 WHERE product_code=$1`,
-          [product_code, Number(stock_inicial) || 0,
-           stock_desde || new Date().toISOString().slice(0,10)]);
-        return res.status(200).json({ ok: true });
+          [product_code, limpiar ? 0 : (Number(stock_inicial) || 0), fecha]);
+        return res.status(200).json({ ok: true, inventariado: !limpiar });
       }
 
       const b = req.body ?? {};
