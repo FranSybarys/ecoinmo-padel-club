@@ -129,6 +129,25 @@
   .lineas-compra{margin-top:10px;}
   .linea{display:grid;grid-template-columns:2fr 80px 100px 34px;gap:8px;margin-bottom:8px;align-items:end;}
   @media (max-width:560px){ .linea{grid-template-columns:1fr 1fr;} }
+
+  /* Ficha de una compra con su documento */
+  dialog.ficha{background:var(--surface);color:var(--text);border:1px solid var(--line);
+    border-radius:16px;padding:0;width:min(900px,calc(100vw - 24px));max-height:calc(100vh - 24px);
+    margin:auto;}
+  dialog.ficha::backdrop{background:rgba(0,0,0,.7);}
+  .ficha .cab{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:20px 24px 14px;
+    border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1;}
+  .ficha .cab h2{font-family:'Oswald',sans-serif;font-weight:600;font-size:19px;}
+  .ficha .cab .sub{font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .ficha .cab .sp{flex:1;}
+  .ficha .cuerpo{padding:18px 24px 24px;}
+  .ficha h3{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.8px;
+    text-transform:uppercase;margin:20px 0 10px;}
+  .ficha .doc{width:100%;height:min(70vh,760px);border:1px solid var(--line);border-radius:10px;
+    background:#fff;display:block;}
+  .ficha img.doc{height:auto;max-height:none;background:none;}
+  .ficha .adj{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .ficha .adj input{flex:1;min-width:200px;}
 </style>
 </head>
 <body>
@@ -156,6 +175,7 @@
 
   <div id="aviso" class="aviso"></div>
   <div id="vista"><p class="vacio">Cargando…</p></div>
+  <dialog id="ficha" class="ficha"></dialog>
 </div>
 
 <script>
@@ -165,6 +185,11 @@ const $ = (s,e=document)=>e.querySelector(s);
 const eur = n => (n==null?0:Number(n)).toLocaleString('es-ES',
   {minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const esc = t => String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// La fecha llega como instante ISO (medianoche de Madrid o UTC segun el
+// servidor): se lee siempre en hora de Madrid para no bailar de dia.
+const dia = f => f ? new Date(f).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}) : '—';
+const momento = f => f ? new Date(f).toLocaleString('es-ES',
+  {timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'short'}) : null;
 const hoy = () => new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
 
 const vista = $('#vista');
@@ -237,7 +262,7 @@ function pintarCompras(){
       <thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th class="n">Total</th>
         <th>Artículos</th><th>Pago</th><th>Acciones</th></tr></thead>
       <tbody>${c.map(x=>`<tr>
-        <td style="font-family:'Space Mono',monospace;">${x.fecha}</td>
+        <td style="font-family:'Space Mono',monospace;">${dia(x.fecha)}</td>
         <td>${esc(x.proveedor)}</td>
         <td>${esc(x.num_factura||'—')}</td>
         <td class="n">${eur(x.total)}</td>
@@ -245,10 +270,11 @@ function pintarCompras(){
           (x.lineas||[]).map(l=>`${l.unidades}× ${esc(l.nombre||l.product_code)}`).join(', ') || '—'}</td>
         <td><span class="pill ${x.estado_pago}">${x.estado_pago}</span></td>
         <td style="white-space:nowrap;">
+          <button class="g" data-ver="${x.id}">Ver</button>
           ${x.estado_pago==='pendiente' ? `<button class="g" data-sol="${x.id}">Solicitar pago</button>` : ''}
           ${x.estado_pago==='solicitado' ? `<button class="g" data-pag="${x.id}">Marcar pagada</button>` : ''}
           ${(x.lineas||[]).length ? `<button class="g" data-csv="${x.id}">CSV</button>` : ''}
-          ${x.doc_url ? `<button class="g" data-doc="${encodeURIComponent(x.doc_url)}">Ver doc</button>` : ''}
+          ${['pendiente','solicitado'].includes(x.estado_pago) ? `<button class="g" data-del="${x.id}">Eliminar</button>` : ''}
         </td></tr>`).join('')}</tbody></table>` : '<p class="vacio">Todavía no hay compras.</p>'}
     </div>
   </div>`;
@@ -260,8 +286,8 @@ function pintarCompras(){
   vista.querySelectorAll('[data-pag]').forEach(b=>b.onclick=()=>estado(b.dataset.pag,'pagado'));
   vista.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{
     location.href='/api/compras?csv='+b.dataset.csv; });
-  vista.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{
-    window.open('/api/documento?url='+b.dataset.doc,'_blank'); });
+  vista.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>eliminar(b.dataset.del));
+  vista.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>verCompra(b.dataset.ver));
 }
 
 function lineasCompra(añadir){
@@ -281,19 +307,23 @@ function lineasCompra(añadir){
   cont.appendChild(n);
 }
 
-async function subirDoc(){
-  const f = $('#c-doc')?.files?.[0];
-  if(!f) return {};
+async function subirFichero(f){
   const datos = await new Promise((res,rej)=>{
     const r = new FileReader();
     r.onload = ()=>res(String(r.result).split(',')[1]);
     r.onerror = rej; r.readAsDataURL(f);
   });
+  const j = await api('/api/documento',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({nombre:f.name,tipo:f.type,datos})});
+  return {doc_url:j.url, doc_nombre:j.nombre};
+}
+
+async function subirDoc(){
+  const f = $('#c-doc')?.files?.[0];
+  if(!f) return {};
   try{
-    const j = await api('/api/documento',{method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({nombre:f.name,tipo:f.type,datos})});
-    return {doc_url:j.url, doc_nombre:j.nombre};
+    return await subirFichero(f);
   }catch(e){
     // El almacenamiento puede no estar conectado todavia: la compra no
     // se pierde por eso, se guarda sin documento y se avisa.
@@ -339,6 +369,114 @@ async function estado(id, estado_pago){
       body:JSON.stringify({accion:'estado', id:Number(id), estado_pago})});
     await cargar();
   }catch(e){ avisar(e.message, true); }
+}
+async function eliminar(id){
+  const x = D.compras.find(c=>String(c.id)===String(id));
+  if(!x) return;
+  const uds = (x.lineas||[]).reduce((s,l)=>s+Number(l.unidades||0),0);
+  let txt = `¿Eliminar la compra de ${x.proveedor} del ${dia(x.fecha)}`
+    + `${x.num_factura ? ' (factura '+x.num_factura+')' : ''} por ${eur(x.total)}?\n\n`
+    + `Se borra la compra${uds ? `, sus ${uds} unidades salen del stock` : ''}`
+    + `${x.doc_url ? ' y se elimina el documento adjunto' : ''}. No se puede deshacer.`;
+  if(x.estado_pago==='solicitado')
+    txt += '\n\nOJO: ya se envió la solicitud de pago por correo. Avisa a compras@ecoinmo.com para que no la paguen.';
+  if(!confirm(txt)) return;
+  try{
+    await api('/api/compras',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accion:'eliminar', id:Number(id)})});
+    avisar('Compra eliminada.');
+    await cargar();
+  }catch(e){ avisar(e.message, true); }
+}
+
+/* Ficha de consulta: todos los datos de la compra y su documento a la
+   vista, sin salir de la pagina. */
+function verCompra(id){
+  const x = D.compras.find(c=>String(c.id)===String(id));
+  if(!x) return;
+  const d = $('#ficha');
+  const lineas = x.lineas||[];
+  const sumaLineas = lineas.reduce((s,l)=>s+Number(l.unidades||0)*Number(l.coste_unidad||0),0);
+  const docSrc = x.doc_url ? '/api/documento?url='+encodeURIComponent(x.doc_url) : null;
+  const esImagen = /\.(jpe?g|png|webp)$/i.test(x.doc_nombre||x.doc_url||'');
+  const dato = (l,v)=>`<div><span class="l">${l}</span><div style="font-size:14px;">${v}</div></div>`;
+  const hitos = [
+    ['Registrada', momento(x.creado_at), x.creado_por],
+    ['Pago solicitado', momento(x.solicitado_at)],
+    ['Pagada', momento(x.pagado_at)],
+    ['CSV de stock generado', momento(x.exportado_at)],
+  ].filter(h=>h[1]);
+
+  d.innerHTML = `
+    <div class="cab">
+      <div>
+        <h2>${esc(x.proveedor)}</h2>
+        <div class="sub">${x.cif ? esc(x.cif)+' · ' : ''}Factura ${esc(x.num_factura||'sin número')} · ${dia(x.fecha)}</div>
+      </div>
+      <span class="sp"></span>
+      <span class="pill ${x.estado_pago}">${x.estado_pago}</span>
+      <button class="g" id="f-cerrar" type="button" aria-label="Cerrar">Cerrar</button>
+    </div>
+    <div class="cuerpo">
+      <div class="minik" style="margin-bottom:0;">
+        ${dato('Base imponible', x.base==null?'—':eur(x.base))}
+        ${dato('IVA', x.iva_importe==null?'—':eur(x.iva_importe))}
+        <div class="tot"><span class="l">Total</span><div class="v">${x.total==null?'—':eur(x.total)}</div></div>
+        ${dato('Medio de pago', esc(x.medio_pago||'—'))}
+      </div>
+
+      <h3>Artículos</h3>
+      ${lineas.length ? `<div class="tsc"><table style="min-width:420px;">
+        <thead><tr><th>Artículo</th><th>Código</th><th class="n">Uds.</th>
+          <th class="n">Coste/ud.</th><th class="n">Importe</th></tr></thead>
+        <tbody>${lineas.map(l=>`<tr>
+          <td>${esc(l.nombre||'—')}</td>
+          <td style="font-family:'Space Mono',monospace;">${esc(l.product_code)}</td>
+          <td class="n">${l.unidades}</td>
+          <td class="n">${l.coste_unidad==null?'—':eur(l.coste_unidad)}</td>
+          <td class="n">${l.coste_unidad==null?'—':eur(l.unidades*l.coste_unidad)}</td></tr>`).join('')}
+          ${sumaLineas ? `<tr><td colspan="4" style="color:var(--muted);">Suma de artículos</td>
+            <td class="n">${eur(sumaLineas)}</td></tr>` : ''}
+        </tbody></table></div>` : '<p style="color:var(--muted-2);font-size:13px;">Compra sin artículos de stock.</p>'}
+
+      <h3>Historial</h3>
+      <div style="font-size:13px;line-height:1.9;color:var(--muted);">
+        ${hitos.map(h=>`<div><span style="color:var(--text);">${h[0]}</span> · ${h[1]}${h[2] ? ' · '+esc(h[2]) : ''}</div>`).join('')}
+      </div>
+
+      <h3>Documento${x.doc_nombre ? ' · '+esc(x.doc_nombre) : ''}</h3>
+      ${docSrc ? `
+        ${esImagen ? `<img class="doc" src="${docSrc}" alt="Documento de la compra">`
+                   : `<iframe class="doc" src="${docSrc}" title="Documento de la compra"></iframe>`}
+        <div class="acciones"><button class="g" id="f-abrir" type="button">Abrir en pestaña nueva</button></div>`
+      : `<p style="color:var(--muted);font-size:13px;margin-bottom:10px;">Esta compra se guardó sin documento. Puedes adjuntarlo ahora.</p>
+        <div class="adj"><input type="file" id="f-doc" accept=".pdf,image/*">
+          <button class="b" id="f-adjuntar" type="button">Adjuntar</button></div>`}
+    </div>`;
+
+  $('#f-cerrar').onclick = ()=>d.close();
+  if($('#f-abrir')) $('#f-abrir').onclick = ()=>window.open(docSrc,'_blank');
+  if($('#f-adjuntar')) $('#f-adjuntar').onclick = async ()=>{
+    const f = $('#f-doc').files?.[0];
+    if(!f){ avisarFicha('Elige primero el fichero.'); return; }
+    const btn = $('#f-adjuntar'); btn.disabled = true; btn.textContent = 'Subiendo…';
+    try{
+      const doc = await subirFichero(f);
+      await api('/api/compras',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({accion:'documento', id:Number(id), ...doc})});
+      await cargar();
+      verCompra(id);
+    }catch(e){ avisarFicha(e.message); btn.disabled = false; btn.textContent = 'Adjuntar'; }
+  };
+  if(!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+// El aviso general queda tapado por la ficha: el error se muestra dentro.
+function avisarFicha(txt){
+  let a = $('#f-aviso');
+  if(!a){ a = document.createElement('div'); a.id='f-aviso'; a.className='aviso mal';
+    a.style.marginTop='12px'; $('#ficha .adj').after(a); }
+  a.textContent = txt;
 }
 
 /* ---------------- Proveedores ---------------- */

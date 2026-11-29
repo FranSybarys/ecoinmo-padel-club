@@ -1,5 +1,6 @@
 // Compras: alta con lineas, listado, cambio de estado de pago,
-// solicitud de pago por correo y CSV de stock para Playtomic.
+// solicitud de pago por correo, borrado y CSV de stock para Playtomic.
+import { del } from '@vercel/blob';
 import { getSql } from '../lib/db.mjs';
 import { csvStock } from '../lib/playtomic-csv.mjs';
 import { verificarSesion, leerCookie } from '../lib/auth.mjs';
@@ -103,6 +104,49 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       // Solicitud de pago y cambio de estado van por POST con accion:
       // vercel dev no entrega el cuerpo de un PATCH y cuelga la peticion.
+      if (req.body?.accion === 'eliminar') {
+        const id = Number(req.body.id);
+        if (!id) return res.status(400).json({ error: 'falta id' });
+        const [c] = await sql.query(`SELECT * FROM compras WHERE id=$1`, [id]);
+        if (!c) return res.status(404).json({ error: 'compra no encontrada' });
+        // Una compra pagada ya ha movido dinero: borrarla dejaria la
+        // tesoreria sin el apunte que explica esa salida.
+        if (['pagado','conciliado'].includes(c.estado_pago)) {
+          return res.status(409).json({
+            error: `la compra está en estado "${c.estado_pago}" y no se puede eliminar` });
+        }
+        // Las lineas caen por ON DELETE CASCADE, y con ellas su stock.
+        await sql.query(`DELETE FROM compras WHERE id=$1`, [id]);
+        console.log(`compra ${id} eliminada por ${await quien(req) ?? 'desconocido'}`,
+          JSON.stringify({ proveedor_id: c.proveedor_id, fecha: c.fecha,
+            num_factura: c.num_factura, total: c.total, estado_pago: c.estado_pago }));
+
+        // El documento se borra solo si ninguna otra compra lo usa. Si
+        // falla, la compra ya esta eliminada: no se deshace por un PDF.
+        if (c.doc_url && process.env.BLOB_READ_WRITE_TOKEN) {
+          const [{ n }] = await sql.query(
+            `SELECT COUNT(*)::int n FROM compras WHERE doc_url=$1`, [c.doc_url]);
+          if (!n) {
+            try { await del(c.doc_url, { token: process.env.BLOB_READ_WRITE_TOKEN }); }
+            catch (e) { console.error('no se pudo borrar el documento:', e); }
+          }
+        }
+        return res.status(200).json({ ok: true, solicitado: c.estado_pago === 'solicitado' });
+      }
+
+      // Adjuntar el documento a una compra que se guardo sin el. Solo si
+      // no tiene: sustituir uno existente dejaria el anterior huerfano.
+      if (req.body?.accion === 'documento') {
+        const { doc_url, doc_nombre } = req.body;
+        const id = Number(req.body.id);
+        if (!id || !doc_url) return res.status(400).json({ error: 'falta id o documento' });
+        const r = await sql.query(
+          `UPDATE compras SET doc_url=$2, doc_nombre=$3
+           WHERE id=$1 AND doc_url IS NULL RETURNING id`, [id, doc_url, doc_nombre || null]);
+        if (!r.length) return res.status(409).json({ error: 'la compra no existe o ya tiene documento' });
+        return res.status(200).json({ ok: true });
+      }
+
       if (req.body?.accion === 'solicitar' || req.body?.accion === 'estado') {
         const { id, estado_pago, accion } = req.body;
         if (!id) return res.status(400).json({ error: 'falta id' });
