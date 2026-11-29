@@ -70,6 +70,15 @@
     padding:7px 14px; border-radius:100px;
     white-space:nowrap;
   }
+  /* Acceso al modulo de gestion. Va en la cabecera y no al pie: es la
+     entrada a una herramienta entera, no una utilidad de cierre. */
+  .ir-gestion{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--fuchsia); color:#fff; text-decoration:none;
+    font-size:13.5px; font-weight:600;
+    padding:9px 17px; border-radius:100px; white-space:nowrap;
+  }
+  .ir-gestion:hover{ filter:brightness(1.12); }
 
   /* ---------- KPI row ---------- */
   .kpis{
@@ -586,6 +595,7 @@
       </div>
     </div>
     <div class="fiscal-tag">Ejercicio Sep 2026 → Ago 2027</div>
+    <a class="ir-gestion" href="/gestion.html">Compras y Tesorería →</a>
   </header>
 
   <div class="rules-panel">
@@ -784,10 +794,6 @@
 </div>
 
   <span class="sync-tag" id="sync-tag"></span>
-
-  <a class="reset-btn" href="/gestion.html"
-     style="text-decoration:none; display:inline-block; margin-right:8px;
-            border-color:var(--fuchsia-dim); color:var(--fuchsia);">Compras y Tesorería →</a>
 
   <button class="reset-btn" id="reset-btn" type="button">Restablecer facturación registrada</button>
   <a class="reset-btn" href="/api/auth/salir"
