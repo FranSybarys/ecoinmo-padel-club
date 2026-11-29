@@ -20,6 +20,13 @@
     --muted:#948f96;
     --muted-2:#615d63;
     --court:#2f8f6b;
+    /* Series de grafica. Validadas con el comprobador de paleta del
+       metodo de visualizacion: banda de luminosidad, suelo de croma,
+       separacion para daltonismo y contraste sobre #151417. El dorado
+       de marca (#ffd400) no pasa la banda en modo oscuro, asi que la
+       serie usa este ambar y el dorado se reserva para avisos. */
+    --serie-1:#2f8f6b;
+    --serie-2:#c47f00;
   }
   @media (prefers-color-scheme: light){
     :root:not([data-theme="dark"]){
@@ -54,6 +61,10 @@
     color:#0b0b0c; flex-shrink:0;
   }
   .brand-text .club{ font-size:13px; color:var(--muted); letter-spacing:0.4px; }
+  /* Logo corporativo. Alto fijo y ancho automatico para que no se
+     deforme; el PNG ya viene en blanco roto para fondo oscuro. */
+  .logo-ecoinmo{ height:26px; width:auto; display:block; opacity:.92; }
+  .marca-sep{ width:1px; align-self:stretch; background:var(--line); margin:0 2px; }
   h1{
     font-family:'Oswald',sans-serif;
     font-weight:700;
@@ -428,6 +439,16 @@
     cursor:pointer; text-decoration:none; display:inline-block;
   }
   .link-btn:hover{ border-color:var(--fuchsia); color:var(--fuchsia); }
+  /* Entrada al informe diario. Era un enlace de texto y pasaba
+     desapercibida entre el resto de controles del panel. */
+  .btn-dia{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--fuchsia); color:#fff; border:none;
+    border-radius:9px; padding:9px 16px;
+    font:inherit; font-size:13.5px; font-weight:600; cursor:pointer;
+  }
+  .btn-dia:hover{ filter:brightness(1.12); }
+  .btn-dia svg{ width:15px; height:15px; }
 
   .minik{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 20px; }
   .minik > div{ background:var(--surface-2); border:1px solid var(--line); border-radius:11px; padding:13px 15px; }
@@ -452,6 +473,60 @@
 
   /* Las tablas anchas se desplazan dentro de su caja en vez de estirar
      la pagina entera, que en movil dejaba todo descuadrado. */
+  /* ---------- Grafica de ventas diarias ----------
+     Especificaciones de marca: barra como maximo 24px, extremo superior
+     redondeado 4px y base cuadrada, 2px de hueco en color de superficie
+     entre barras contiguas, rejilla discreta de 1px sin discontinuos. */
+  .gdia{ position:relative; }
+  .gdia-plot{
+    display:flex; align-items:flex-end; gap:2px;
+    height:190px; padding:0 2px; position:relative;
+    border-bottom:1px solid var(--line);
+  }
+  .gdia-rej{ position:absolute; left:0; right:0; top:0; bottom:0; pointer-events:none; }
+  .gdia-rej span{
+    position:absolute; left:0; right:0; height:1px; background:var(--line); opacity:.55;
+  }
+  .gdia-col{
+    flex:1 1 0; min-width:0; max-width:24px; margin:0 auto;
+    height:100%; display:flex; flex-direction:column; justify-content:flex-end;
+    position:relative; cursor:pointer; background:none; border:none; padding:0;
+  }
+  /* El area sensible pasa de los pixeles pintados: una barra baja seguia
+     siendo imposible de apuntar si solo respondia su altura. */
+  .gdia-col::before{ content:''; position:absolute; inset:0 -2px; }
+  .gdia-col .b{
+    width:100%; background:var(--serie-1);
+    border-radius:4px 4px 0 0; min-height:2px; display:block;
+    transition:filter .12s;
+  }
+  .gdia-col:hover .b, .gdia-col:focus-visible .b{ filter:brightness(1.35); }
+  .gdia-col:focus-visible{ outline:2px solid var(--fuchsia); outline-offset:2px; border-radius:4px; }
+  .gdia-col.hoy .b{ box-shadow:inset 0 0 0 2px var(--fuchsia); }
+  .gdia-ejes{ display:flex; gap:2px; padding:6px 2px 0; }
+  .gdia-ejes span{
+    flex:1 1 0; max-width:24px; margin:0 auto; text-align:center;
+    font-family:'Space Mono',monospace; font-size:9.5px; color:var(--muted-2);
+  }
+
+  /* Tooltip: el importe manda y la fecha acompana, en lineas separadas. */
+  .gdia-tip{
+    position:absolute; z-index:5; pointer-events:none; opacity:0;
+    transform:translate(-50%,-100%); transition:opacity .1s;
+    background:var(--surface-2); border:1px solid var(--line);
+    border-radius:9px; padding:8px 12px; white-space:nowrap;
+    box-shadow:0 6px 20px rgba(0,0,0,.55);
+  }
+  .gdia-tip.on{ opacity:1; }
+  .gdia-tip .v{
+    font-family:'Oswald',sans-serif; font-weight:600; font-size:17px;
+    color:var(--text); display:block; line-height:1.15;
+  }
+  .gdia-tip .f{
+    font-size:11.5px; color:var(--muted); display:block; margin-top:3px;
+  }
+  .gdia-tip .x{ font-size:11px; color:var(--muted-2); display:block; margin-top:4px; }
+
   .tsc{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
   .tsc > table{ min-width:520px; }
 
@@ -593,6 +668,9 @@
         <div class="club">Campus Pádel Club</div>
         <h1>Objetivos <em>2026–2027</em></h1>
       </div>
+      <div class="marca-sep"></div>
+      <img class="logo-ecoinmo" src="/assets/ecoinmo-logo.png"
+           alt="ECOINMO Spaces SOCIMI" width="515" height="125">
     </div>
     <div class="fiscal-tag">Ejercicio Sep 2026 → Ago 2027</div>
     <a class="ir-gestion" href="/gestion.html">Compras y Tesorería →</a>
@@ -632,7 +710,12 @@
       <h2>Ventas por tipo</h2>
       <span class="sp"></span>
       <select class="sel-mes" id="ventas-mes" aria-label="Mes"></select>
-      <button type="button" class="link-btn" id="btn-dia">Informe diario →</button>
+      <button type="button" class="btn-dia" id="btn-dia">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><path d="M8 2v3M16 2v3M3.5 9h17"/>
+             <rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/></svg>
+        Informe diario
+      </button>
     </div>
     <p class="sub">Reservas desglosadas por tipo más los extras de tienda, hasta el total de ventas.</p>
     <div id="ventas-body"></div>
@@ -1411,6 +1494,146 @@
     document.body.style.overflow = '';
   }
 
+  /* Grafica de ventas diarias del mes. Es el paso previo al informe de
+     un dia: se ve la forma del mes y se elige la barra. */
+  function graficaDias(dias, onClick){
+    const tope = Math.max(...dias.map(d => d.reservas + d.tienda), 1);
+    const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+
+    const cont = document.createElement('div');
+    cont.className = 'gdia';
+
+    // Rejilla discreta a 1/4, 1/2 y 3/4 del maximo: orienta sin competir.
+    const rej = document.createElement('div');
+    rej.className = 'gdia-rej';
+    [25, 50, 75].forEach(pc => {
+      const l = document.createElement('span');
+      l.style.bottom = pc + '%';
+      rej.appendChild(l);
+    });
+
+    const plot = document.createElement('div');
+    plot.className = 'gdia-plot';
+    plot.appendChild(rej);
+
+    const ejes = document.createElement('div');
+    ejes.className = 'gdia-ejes';
+
+    const tip = document.createElement('div');
+    tip.className = 'gdia-tip';
+    // textContent y no innerHTML: el contenido viene de la API.
+    const tv = document.createElement('span'); tv.className = 'v';
+    const tf = document.createElement('span'); tf.className = 'f';
+    const tx = document.createElement('span'); tx.className = 'x';
+    tip.append(tv, tf, tx);
+
+    const MES = ['','enero','febrero','marzo','abril','mayo','junio','julio',
+                 'agosto','septiembre','octubre','noviembre','diciembre'];
+    const DIA = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+    const fechaLarga = (iso) => {
+      const d = new Date(iso + 'T12:00:00Z');
+      return `${DIA[d.getUTCDay()]}, ${d.getUTCDate()} de ${MES[d.getUTCMonth()+1]}`;
+    };
+
+    dias.forEach(d => {
+      const total = d.reservas + d.tienda;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gdia-col' + (d.dia === hoy ? ' hoy' : '');
+      // El tooltip complementa; el dato tambien esta en el aria-label,
+      // asi que un lector de pantalla no depende del hover.
+      b.setAttribute('aria-label', `${fechaLarga(d.dia)}: ${eur2(total)}`);
+      const barra = document.createElement('span');
+      barra.className = 'b';
+      barra.style.height = Math.max(total / tope * 100, 1) + '%';
+      b.appendChild(barra);
+
+      const mostrar = () => {
+        tv.textContent = eur2(total);
+        tf.textContent = fechaLarga(d.dia);
+        tx.textContent = d.n
+          ? `${d.n} reserva${d.n === 1 ? '' : 's'}`
+          + (d.tienda ? ` · ${eur2(d.tienda)} de tienda` : '')
+          : 'sin reservas';
+        // Se ancla a la barra y no a la columna: si se anclara a la
+        // columna, que ocupa todo el alto, el aviso saldria siempre
+        // arriba del todo y taparia las cifras de cabecera.
+        const r = barra.getBoundingClientRect(), c = cont.getBoundingClientRect();
+        tip.classList.add('on');
+        const medio = r.left - c.left + r.width / 2;
+        // Y se mantiene dentro de la caja: en los extremos se saldria.
+        const ancho = tip.offsetWidth;
+        tip.style.left = Math.min(Math.max(medio, ancho / 2 + 4),
+                                  c.width - ancho / 2 - 4) + 'px';
+        tip.style.top  = (r.top - c.top - 8) + 'px';
+      };
+      const ocultar = () => tip.classList.remove('on');
+
+      b.addEventListener('pointerenter', mostrar);
+      b.addEventListener('pointerleave', ocultar);
+      b.addEventListener('focus', mostrar);
+      b.addEventListener('blur', ocultar);
+      b.addEventListener('click', () => onClick(d.dia));
+      plot.appendChild(b);
+
+      const e = document.createElement('span');
+      // Con muchos dias las etiquetas chocan: se rotulan los impares.
+      e.textContent = (Number(d.dia.slice(8)) % 2 === 1) ? d.dia.slice(8) : '';
+      ejes.appendChild(e);
+    });
+
+    cont.append(plot, ejes, tip);
+    return cont;
+  }
+
+  async function verMes(mes){
+    abrirVisor('Informe diario');
+    try{
+      const r = await fetch('/api/dia?mes=' + encodeURIComponent(mes));
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const total = d.dias.reduce((a,x)=>a+x.reservas+x.tienda, 0);
+      vis.titulo.innerHTML = `Informe diario <em>${mesNom(d.mes)}</em>`;
+
+      vis.body.innerHTML = `
+        <div class="card">
+          <div class="pan-head">
+            <h3>Ventas por día</h3><span class="sp"></span>
+            <input type="month" class="sel-mes" id="vm-mes" value="${d.mes.slice(0,7)}">
+          </div>
+          <p class="note">Pulsa cualquier día para ver su detalle: reservas, pista,
+             titular, importe y ventas de tienda.</p>
+          <div class="minik">
+            <div class="tot"><span class="l">Total del mes</span>
+              <div class="v">${eur2(total)}</div><div class="s">reservas + tienda</div></div>
+            <div><span class="l">Días con actividad</span>
+              <div class="v">${d.dias.length}</div><div class="s">de ${new Date(
+                 Date.UTC(+d.mes.slice(0,4), +d.mes.slice(5,7), 0)).getUTCDate()}</div></div>
+            <div><span class="l">Media diaria</span>
+              <div class="v">${eur2(d.dias.length ? total/d.dias.length : 0)}</div>
+              <div class="s">días con ventas</div></div>
+          </div>
+          <div id="vm-chart"></div>
+          <div class="leyenda" style="margin-top:12px;">
+            <span><i style="background:var(--serie-1)"></i>Ventas del día</span>
+            <span style="color:var(--muted-2);">El borde fucsia marca el día de hoy</span>
+          </div>
+        </div>`;
+
+      if(d.dias.length){
+        document.getElementById('vm-chart').appendChild(graficaDias(d.dias, verDia));
+      } else {
+        document.getElementById('vm-chart').innerHTML =
+          '<p class="vacio">Sin ventas registradas este mes.</p>';
+      }
+      document.getElementById('vm-mes').addEventListener('change', (e)=>{
+        if(e.target.value) verMes(e.target.value + '-01');
+      });
+    }catch(err){
+      vis.body.innerHTML = `<div class="card"><p class="vacio">No se pudo cargar: ${esc(err.message)}</p></div>`;
+    }
+  }
+
   async function verDia(fecha){
     abrirVisor('Informe diario');
     try{
@@ -1435,7 +1658,8 @@
       vis.body.innerHTML = `
         <div class="card">
           <div class="pan-head">
-            <h3>Resumen del día</h3><span class="sp"></span>
+            <button type="button" class="link-btn" id="vis-volver">← Ver el mes</button>
+            <h3 style="margin-left:4px;">Resumen del día</h3><span class="sp"></span>
             <input type="date" class="sel-mes" id="vis-fecha" value="${d.fecha}">
           </div>
           <div class="minik">
@@ -1475,6 +1699,8 @@
       document.getElementById('vis-fecha').addEventListener('change', (e) => {
         if(e.target.value) verDia(e.target.value);
       });
+      document.getElementById('vis-volver').addEventListener('click',
+        () => verMes(d.fecha.slice(0,8) + '01'));
     }catch(err){
       vis.body.innerHTML = `<div class="card"><p class="vacio">No se pudo cargar: ${esc(err.message)}</p></div>`;
     }
@@ -1527,8 +1753,8 @@
 
   document.getElementById('vis-close').addEventListener('click', cerrarVisor);
   vis.el.addEventListener('click', (e) => { if(e.target === vis.el) cerrarVisor(); });
-  document.getElementById('btn-dia').addEventListener('click', () => verDia(
-    new Date().toLocaleDateString('sv-SE', {timeZone:'Europe/Madrid'})));
+  document.getElementById('btn-dia').addEventListener('click', () => verMes(
+    new Date().toLocaleDateString('sv-SE', {timeZone:'Europe/Madrid'}).slice(0,8) + '01'));
   document.getElementById('btn-canc').addEventListener('click', () => verCancelaciones(null));
 
   function montarPaneles(d){

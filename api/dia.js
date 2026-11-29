@@ -9,6 +9,41 @@ export default async function handler(req, res) {
     // Por defecto el dia de hoy en hora de Madrid, no en UTC: a las 00:30
     // de Madrid en UTC todavia es el dia anterior.
     const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+
+    // Modo mes: serie diaria para la grafica desde la que se elige el dia.
+    // Mismo endpoint porque es el mismo dato a dos niveles de detalle.
+    if (req.query?.mes) {
+      const mes = /^\d{4}-\d{2}-01$/.test(req.query.mes) ? req.query.mes : hoy.slice(0,8) + '01';
+      const dias = await sql.query(`
+        WITH r AS (
+          SELECT (start_at AT TIME ZONE 'Europe/Madrid')::date d,
+                 SUM(price_amount)::float8 reservas,
+                 COUNT(*) FILTER (WHERE NOT is_canceled)::int n,
+                 COUNT(*) FILTER (WHERE is_canceled)::int canc
+          FROM bookings
+          WHERE NOT is_canceled
+            AND payment_status IN ('PAID','PARTIAL_PAID','PENDING','UNPAID')
+            AND (start_at AT TIME ZONE 'Europe/Madrid')::date >= $1::date
+            AND (start_at AT TIME ZONE 'Europe/Madrid')::date < ($1::date + INTERVAL '1 month')
+          GROUP BY 1),
+        t AS (
+          SELECT (payment_date AT TIME ZONE 'Europe/Madrid')::date d,
+                 SUM(total) FILTER (WHERE item_name IS NOT NULL)::float8 tienda
+          FROM payments
+          WHERE status='PAID'
+            AND (payment_date AT TIME ZONE 'Europe/Madrid')::date >= $1::date
+            AND (payment_date AT TIME ZONE 'Europe/Madrid')::date < ($1::date + INTERVAL '1 month')
+          GROUP BY 1)
+        SELECT COALESCE(r.d, t.d)::text AS dia,
+               COALESCE(r.reservas,0)   AS reservas,
+               COALESCE(t.tienda,0)     AS tienda,
+               COALESCE(r.n,0)          AS n
+        FROM r FULL OUTER JOIN t ON t.d = r.d
+        ORDER BY 1`, [mes]);
+      res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=600');
+      return res.status(200).json({ mes, dias });
+    }
+
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(req.query?.fecha || '') ? req.query.fecha : hoy;
 
     const [reservas, ventas, resumen] = await Promise.all([

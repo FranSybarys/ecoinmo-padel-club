@@ -12,6 +12,10 @@
     --bg:#0b0b0c; --surface:#151417; --surface-2:#1c1b1f; --line:#2c2a2f;
     --fuchsia:#e6007e; --fuchsia-dim:#7a1350; --gold:#ffd400;
     --text:#f5f4f2; --muted:#948f96; --muted-2:#615d63; --court:#2f8f6b;
+    /* Series validadas con el comprobador de paleta: el dorado de marca
+       se sale de la banda de luminosidad en modo oscuro, asi que la
+       serie usa ambar y el dorado queda para los avisos. */
+    --serie-1:#2f8f6b; --serie-2:#c47f00;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;
@@ -23,6 +27,8 @@
     display:flex;align-items:center;justify-content:center;font-family:'Oswald',sans-serif;
     font-weight:700;font-size:13px;color:#fff;flex-shrink:0;}
   .club{font-size:11.5px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;}
+  .logo-ecoinmo{height:24px;width:auto;display:block;opacity:.92;}
+  .marca-sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px;}
   h1{font-family:'Oswald',sans-serif;font-weight:600;font-size:23px;letter-spacing:.02em;}
   h1 em{font-style:normal;color:var(--fuchsia);}
   header .sp{flex:1;}
@@ -89,14 +95,34 @@
   .aviso.mal{background:#2e0f1c;border:1px solid var(--fuchsia-dim);color:#ff8ec4;display:block;}
 
   /* Gráfica de ventas diarias con la casilla de efectivo debajo */
-  .dias{display:flex;gap:3px;align-items:flex-end;height:150px;margin:8px 0 4px;overflow-x:auto;padding-bottom:4px;}
-  .dia{flex:1;min-width:26px;display:flex;flex-direction:column;justify-content:flex-end;
-       align-items:center;gap:3px;height:100%;}
-  .dia .barra{width:100%;background:var(--court);border-radius:3px 3px 0 0;min-height:2px;position:relative;}
-  .dia .barra .ef{position:absolute;left:0;right:0;bottom:0;background:var(--gold);border-radius:0 0 3px 3px;}
+  /* Barras: 2px de hueco en color de superficie entre contiguas, extremo
+     superior redondeado 4px y base cuadrada, grosor maximo 24px. */
+  .dias{display:flex;gap:2px;align-items:flex-end;height:170px;margin:8px 0 4px;
+        overflow-x:auto;padding-bottom:4px;position:relative;}
+  .dia{flex:1;min-width:26px;max-width:30px;display:flex;flex-direction:column;
+       justify-content:flex-end;align-items:center;gap:3px;height:100%;}
+  .dia .barra{width:100%;max-width:24px;background:var(--serie-1);
+    border-radius:4px 4px 0 0;min-height:2px;position:relative;cursor:default;
+    transition:filter .12s;}
+  .dia .barra:hover{filter:brightness(1.35);}
+  /* El efectivo se apila dentro del dia: 2px de separacion en color de
+     superficie para que los dos tramos se lean distintos sin trazo. */
+  .dia .barra .ef{position:absolute;left:0;right:0;bottom:0;background:var(--serie-2);
+    border-radius:0 0 4px 4px;box-shadow:0 -2px 0 var(--surface);}
   .dia .d{font-size:9.5px;color:var(--muted-2);font-family:'Space Mono',monospace;}
   .dia input{padding:3px 2px;font-size:10px;text-align:center;border-radius:5px;}
   .dia.hoy .d{color:var(--fuchsia);font-weight:700;}
+
+  /* Tooltip de dos lineas: el importe manda, la fecha acompana. */
+  .k-tip{position:absolute;z-index:6;pointer-events:none;opacity:0;
+    transform:translate(-50%,-100%);transition:opacity .1s;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:9px;
+    padding:8px 12px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.55);}
+  .k-tip.on{opacity:1;}
+  .k-tip .v{font-family:'Oswald',sans-serif;font-weight:600;font-size:17px;
+    color:var(--text);display:block;line-height:1.15;}
+  .k-tip .f{font-size:11.5px;color:var(--muted);display:block;margin-top:3px;}
+  .k-tip .x{font-size:11px;color:var(--serie-2);display:block;margin-top:4px;}
   .leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px;}
   .leyenda i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;}
 
@@ -114,6 +140,9 @@
       <div class="club">ECOINMO Campus Pádel</div>
       <h1>Compras y <em>Tesorería</em></h1>
     </div>
+    <div class="marca-sep"></div>
+    <img class="logo-ecoinmo" src="/assets/ecoinmo-logo.png"
+         alt="ECOINMO Spaces SOCIMI" width="515" height="125">
     <div class="sp"></div>
     <a class="volver" href="/">← Panel de objetivos</a>
   </header>
@@ -428,14 +457,15 @@ function pintarCaja(){
       const ef = porDia.get(d.dia)?.efectivo ?? '';
       const h = Math.max(v/tope*100, 1.5);
       const hef = (ef && v) ? Math.min(Number(ef)/v*100, 100) : 0;
-      return `<div class="dia${d.dia===hoy()?' hoy':''}" title="${d.dia}: ${eur(v)}">
+      return `<div class="dia${d.dia===hoy()?' hoy':''}" data-dia="${d.dia}"
+                   data-total="${v}" data-ef="${ef||0}">
         <div class="barra" style="height:${h}%">${hef?`<div class="ef" style="height:${hef}%"></div>`:''}</div>
         <div class="d">${d.dia.slice(8)}</div>
         <input type="number" step="0.01" min="0" placeholder="—" value="${ef}" data-ef="${d.dia}">
-      </div>`;}).join('') || '<p class="vacio">Sin ventas este mes.</p>'}</div>
+      </div>`;}).join('') || '<p class="vacio">Sin ventas este mes.</p>'}<div class="k-tip" id="k-tip"></div></div>
     <div class="leyenda">
-      <span><i style="background:var(--court)"></i>Ventas del día</span>
-      <span><i style="background:var(--gold)"></i>Efectivo contado</span>
+      <span><i style="background:var(--serie-1)"></i>Ventas del día</span>
+      <span><i style="background:var(--serie-2)"></i>Efectivo contado</span>
     </div>
     <p class="nota"><strong>Por qué importa.</strong> Playtomic marca como un único concepto todo lo
     cobrado en el club y no separa el efectivo del datáfono. Al anotar aquí el efectivo, el datáfono
@@ -473,6 +503,7 @@ function pintarCaja(){
       </tr>`).join('')}</tbody></table>` : '<p class="vacio">Todavía no se ha registrado ningún ingreso.</p>'}</div>
   </div>`;
 
+  montarTooltip();
   $('#k-mes').onchange = e => cargarCaja(e.target.value+'-01');
   vista.querySelectorAll('[data-ef]').forEach(inp=>{
     inp.onchange = async ()=>{
@@ -493,6 +524,51 @@ function pintarCaja(){
       await cargarCaja(D.caja.mes);
     }catch(e){ avisar(e.message, true); }
   };
+}
+
+/* El title del navegador tarda en salir y solo da una linea. Este
+   tooltip aparece al instante y separa importe y fecha. */
+function montarTooltip(){
+  const tip = document.getElementById('k-tip');
+  if(!tip) return;
+  const cont = tip.parentElement;
+  const tv = document.createElement('span'); tv.className='v';
+  const tf = document.createElement('span'); tf.className='f';
+  const tx = document.createElement('span'); tx.className='x';
+  tip.append(tv, tf, tx);
+
+  const MES = ['','enero','febrero','marzo','abril','mayo','junio','julio',
+               'agosto','septiembre','octubre','noviembre','diciembre'];
+  const DIA = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const larga = iso => { const d = new Date(iso+'T12:00:00Z');
+    return `${DIA[d.getUTCDay()]}, ${d.getUTCDate()} de ${MES[d.getUTCMonth()+1]}`; };
+
+  cont.querySelectorAll('.dia[data-dia]').forEach(el=>{
+    const barra = el.querySelector('.barra');
+    const mostrar = ()=>{
+      const ef = Number(el.dataset.ef)||0;
+      tv.textContent = eur(el.dataset.total);
+      tf.textContent = larga(el.dataset.dia);
+      tx.textContent = ef ? `${eur(ef)} en efectivo` : 'sin efectivo anotado';
+      // Anclado a la barra, no a la columna entera, y recortado para que
+      // no se salga de la caja en los dias de los extremos.
+      const b = el.querySelector('.barra') || el;
+      const r = b.getBoundingClientRect(), c = cont.getBoundingClientRect();
+      tip.classList.add('on');
+      const medio = r.left - c.left + r.width/2 + cont.scrollLeft;
+      const ancho = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(medio, ancho/2 + 4),
+                                cont.scrollWidth - ancho/2 - 4) + 'px';
+      tip.style.top  = (r.top - c.top - 6) + 'px';
+    };
+    const ocultar = ()=>tip.classList.remove('on');
+    el.addEventListener('pointerenter', mostrar);
+    el.addEventListener('pointerleave', ocultar);
+    // Mismo detalle al tabular que al pasar el raton.
+    const inp = el.querySelector('input');
+    if(inp){ inp.addEventListener('focus', mostrar); inp.addEventListener('blur', ocultar); }
+    if(barra) barra.setAttribute('aria-hidden','true');
+  });
 }
 
 /* ---------------- Carga ---------------- */

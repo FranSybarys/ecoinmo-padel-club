@@ -24,8 +24,23 @@ export default async function middleware(req) {
 
   if (LIBRES.some(r => ruta === r || ruta.startsWith(r + '/'))) return;
 
+  // Sin secreto no se puede verificar nada. Antes se le pasaba vacio a
+  // crypto.subtle, que lanza "Zero-length key is not supported" y el
+  // middleware respondia 500: un fallo de configuracion se leia como
+  // una averia del servidor. Se deniega el acceso, que es lo correcto.
+  const secreto = process.env.AUTH_SECRET;
+  if (!secreto) {
+    console.error('AUTH_SECRET no está definido en este entorno');
+    if (ruta.startsWith('/api/')) {
+      return new Response(JSON.stringify({ error: 'servicio no configurado' }), {
+        status: 503, headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return Response.redirect(new URL('/acceso.html', url), 307);
+  }
+
   const sesion = await verificarSesion(
-    leerCookie(req.headers.get('cookie')), process.env.AUTH_SECRET);
+    leerCookie(req.headers.get('cookie')), secreto);
 
   if (sesion) return;   // adelante
 
