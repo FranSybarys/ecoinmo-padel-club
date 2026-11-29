@@ -6,13 +6,13 @@ import { neon } from '@neondatabase/serverless';
 
 const sql = neon(process.env.DATABASE_URL);
 
-// Objetivos del ejercicio. Revisados el 6 de octubre de 2026.
+// Objetivos del ejercicio. Revisados el 29 de noviembre de 2026.
 // Si se vuelven a cambiar, este es el unico sitio donde tocarlos: el panel
 // los lee de /api/metrics, no los lleva escritos.
 const TARGETS = [
   ['2026-09-01', 13100],   ['2026-10-01', 14500],
-  ['2026-11-01', 13950],   ['2026-12-01', 6950],
-  ['2027-01-01', 19487],   ['2027-02-01', 14916],
+  ['2026-11-01', 13950],   ['2026-12-01', 12950],
+  ['2027-01-01', 14487],   ['2027-02-01', 14916],
   ['2027-03-01', 13985],   ['2027-04-01', 16976],
   ['2027-05-01', 20345],   ['2027-06-01', 15856],
   ['2027-07-01', 13845],   ['2027-08-01', 8331],
